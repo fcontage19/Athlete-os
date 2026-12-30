@@ -1,12 +1,8 @@
-const CACHE_NAME = 'athlete-os-2027-v5';
+const CACHE_NAME = 'athlete-os-2027-v6';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json',
-  './icon-192.png',
-  './icon-maskable-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png'
+  './manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
