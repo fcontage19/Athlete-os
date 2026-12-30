@@ -116,7 +116,7 @@
     .cat-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--primary); color: var(--primary); }
 
     .sport-selector { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
-    @media (min-width: 520px) { .sport-selector { grid-template-columns: repeat(5, 1fr); } }
+    @media (min-width: 520px) { .sport-selector { grid-template-columns: repeat(4, 1fr); } }
     .sport-btn {
       padding: 9px 6px; border-radius: 10px; border: 1px solid var(--border);
       background: rgba(2, 6, 23, 0.5); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
@@ -245,6 +245,8 @@
     .hidden { display: none !important; }
     .add-row { display: flex; gap: 8px; }
   .slot-selector { grid-template-columns: repeat(6, 1fr) !important; } .slot-btn { grid-column: span 2; } .slot-btn[data-slot="free"], .slot-btn[data-slot="rest"] { grid-column: span 3; }
+    [data-vol], #dailyVolumeBadge { display: none !important; }
+    .kpi-box:has(#totVolKg) { display: none; }
   </style>
 </head>
 <body>
@@ -310,6 +312,8 @@
               <button type="button" class="sport-btn" data-sport="natacao">Natação</button>
               <button type="button" class="sport-btn" data-sport="bike_rua">Bike Rua</button>
               <button type="button" class="sport-btn" data-sport="bike_ergo">Bike Ergo.</button>
+              <button type="button" class="sport-btn" data-sport="transport">Transport</button>
+              <button type="button" class="sport-btn" data-sport="escada">Escada</button>
               <button type="button" class="sport-btn" data-sport="outros">Outros</button>
             </div>
 
@@ -398,7 +402,7 @@
               <th>Data</th>
               <th>Treino</th>
               <th>Tempo</th>
-              <th>Volume / Cardio</th>
+              <th>Cardio</th>
               <th>Dieta</th>
               <th>Sono</th>
             </tr>
@@ -493,6 +497,8 @@
         <div class="kpi-box"><div class="kpi-val" id="totSwimSpeed">-</div><div class="kpi-lbl">Vel. Natação</div></div>
         <div class="kpi-box"><div class="kpi-val" id="totBikeRuaSpeed">-</div><div class="kpi-lbl">Vel. Bike Rua</div></div>
         <div class="kpi-box"><div class="kpi-val" id="totBikeErgoSpeed">-</div><div class="kpi-lbl">Vel. Bike Ergo.</div></div>
+        <div class="kpi-box"><div class="kpi-val" id="totTransKm">0 km</div><div class="kpi-lbl">Transport</div></div>
+        <div class="kpi-box"><div class="kpi-val" id="totFloors">0</div><div class="kpi-lbl">Andares</div></div>
       </div>
     </div>
 
@@ -515,11 +521,12 @@
               <th>Semana</th>
               <th>Peso</th>
               <th>Sessões</th>
-              <th>Força (kg)</th>
               <th>Corrida</th>
               <th>Natação</th>
               <th>Bike Rua</th>
               <th>Bike Ergo.</th>
+              <th>Transport</th>
+              <th>Escada (andares)</th>
               <th>Outros</th>
               <th>Dieta</th>
               <th>Sono</th>
@@ -587,6 +594,8 @@
   function detectCardioType(name) {
     const t = normalizeText(name);
     if (/abdomin/.test(t)) return null;
+    if (/transport|eliptico/.test(t)) return 'transport';
+    if (/escada|stair/.test(t) && !/panturrilha|agacha|afundo|flexao/.test(t)) return 'escada';
     if (/esteira|corrida|trote|\btiros?\b|sprint/.test(t)) return 'corrida';
     if (/bike.*rua|ciclismo.*rua|estrada/.test(t)) return 'bike_rua';
     if (/ciclismo/.test(t) && !/ergometric/.test(t)) return 'bike_rua';
@@ -630,7 +639,7 @@
   function calcAvgSpeed(sport, dist, min) {
     const d = Number(dist) || 0;
     const m = Number(min) || 0;
-    if (d <= 0 || m <= 0) return null;
+    if (d <= 0 || (m <= 0 && sport !== 'escada')) return null;
     if (sport === 'corrida') {
       const kmh = d / (m / 60);
       const paceTotalSec = (m * 60) / d;
@@ -645,7 +654,8 @@
       const pSec = Math.round(pace100Sec % 60);
       return `${mPerMin.toFixed(0)} m/min (${pMin}:${String(pSec).padStart(2, '0')}/100m)`;
     }
-    if (sport === 'bike_rua' || sport === 'bike_ergo') {
+    if (sport === 'escada') return (d / 15).toFixed(1).replace('.', ',') + ' andares';
+    if (sport === 'bike_rua' || sport === 'bike_ergo' || sport === 'transport') {
       const kmh = d / (m / 60);
       return `${kmh.toFixed(1)} km/h`;
     }
@@ -701,7 +711,7 @@
   }
 
   function updateSlotLabels() {
-    const sportNames = { corrida: 'Corrida', natacao: 'Natação', bike_rua: 'Bike Rua', bike_ergo: 'Bike Ergo.' };
+    const sportNames = { corrida: 'Corrida', natacao: 'Natação', bike_rua: 'Bike Rua', bike_ergo: 'Bike Ergo.', transport: 'Transport', escada: 'Escada' };
     ['1', '2', '3'].forEach(s => {
       const tpl = templates[s];
       document.getElementById(`slotLabel${s}`).textContent = tpl.name || `Treino ${s}`;
@@ -831,6 +841,8 @@
       sportSec.classList.add('hidden');
       muscSec.classList.remove('hidden');
     }
+    if (currentSport === 'escada') document.getElementById('sportDistLabel').textContent = 'Degraus';
+    document.getElementById('sportDist').step = currentSport === 'escada' ? '1' : '0.1';
   }
 
   function updateSpeedPreview() {
@@ -903,7 +915,7 @@
       card.className = 'exercise-card' + (ex.done ? ' done' : '') + (isCardio ? ' cardio-block' : '');
 
       const subText = isCardio
-        ? (ex.cardioType === 'corrida' ? 'Bloco Cardio • Soma na Corrida' : (ex.cardioType === 'bike_rua' ? 'Bloco Cardio • Soma na Bike Rua' : 'Bloco Cardio • Soma na Bike Ergo.'))
+        ? 'Bloco Cardio • Soma em ' + ({ corrida: 'Corrida', bike_rua: 'Bike Rua', bike_ergo: 'Bike Ergo.', transport: 'Transport', escada: 'Escada' })[ex.cardioType]
         : (ex.muscles && ex.muscles.length ? ex.muscles.map(m => MUSCLE_LABELS[m]).join(', ') : 'Grupo geral');
 
       let metricsHTML = '';
@@ -912,7 +924,7 @@
         metricsHTML = `
           <div class="ex-metrics cardio-2">
             <div><label>Tempo (min)</label><input type="number" class="inp-cmin" min="0" placeholder="Ex: 5" value="${ex.cardioMin || ''}"></div>
-            <div><label>Distância (km)</label><input type="number" class="inp-cdist" min="0" step="0.1" placeholder="Ex: 0.7" value="${ex.cardioDist || ''}"></div>
+            <div><label>${ex.cardioType === 'escada' ? 'Degraus' : 'Distância (km)'}</label><input type="number" class="inp-cdist" min="0" step="${ex.cardioType === 'escada' ? 1 : 0.1}" placeholder="${ex.cardioType === 'escada' ? 'Ex: 150' : 'Ex: 0.7'}" value="${ex.cardioDist || ''}"></div>
           </div>
           <div class="ex-vol-badge" data-spd>${spd ? spd : ''}</div>
         `;
@@ -1031,7 +1043,7 @@
     const box = document.getElementById('daySessions');
     const list = sessionsOf(entries[dateInput.value]);
     const vol = list.reduce((t, s) => t + volOf(s), 0);
-    box.innerHTML = list.length ? `<label>Treinos deste dia (toque para editar)${vol ? ' • ' + vol.toLocaleString('pt-BR') + ' kg' : ''}</label>` : '';
+    box.innerHTML = list.length ? `<label>Treinos deste dia (toque para editar)</label>` : '';
     list.forEach((s, i) => {
       const row = document.createElement('div');
       row.style.cssText = `display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; margin-bottom:6px; border-radius:10px; border:1px solid var(${i === editIdx ? '--primary' : '--border'});`;
@@ -1069,7 +1081,7 @@
     const dateStr = dateInput.value;
     if (!dateStr) return false;
     const isRest = selectedSlot === 'rest';
-    const sportNames = { corrida: 'Corrida', natacao: 'Natação', bike_rua: 'Bike Rua', bike_ergo: 'Bike Ergo.' };
+    const sportNames = { corrida: 'Corrida', natacao: 'Natação', bike_rua: 'Bike Rua', bike_ergo: 'Bike Ergo.', transport: 'Transport', escada: 'Escada' };
     const wName = isRest
       ? 'Descanso'
       : (document.getElementById('workoutNameInput').value.trim() ||
@@ -1135,19 +1147,21 @@
       return (list.length ? list : [{ category: 'rest', workoutName: day.category === 'rest' ? 'Descanso' : 'Sem treino' }]).map((e, i) => {
       let extra = '-';
       if (e.category === 'esporte' && e.distance > 0) {
-        const unit = e.sport === 'natacao' ? 'm' : 'km';
+        const unit = e.sport === 'natacao' ? 'm' : (e.sport === 'escada' ? 'degraus' : 'km');
         const spd = calcAvgSpeed(e.sport, e.distance, e.duration);
         extra = `${e.distance} ${unit}` + (spd ? ` • ${spd.split(' (')[0]}` : '');
       } else if (e.category === 'musculacao') {
-        let vol = 0; let cKm = 0;
+        let vol = 0; let cKm = 0; let steps = 0;
         (e.exercises || []).forEach(x => {
           if (!x.done) return;
-          if (x.cardioType) cKm += Number(x.cardioDist) || 0;
+          if (x.cardioType === 'escada') steps += Number(x.cardioDist) || 0;
+          else if (x.cardioType) cKm += Number(x.cardioDist) || 0;
           else vol += (Number(x.sets) || 0) * (Number(x.reps) || 0) * (Number(x.weight) || 0);
         });
         const parts = [];
-        if (vol > 0) parts.push(`${vol.toLocaleString('pt-BR')} kg`);
+        
         if (cKm > 0) parts.push(`${cKm.toFixed(1)} km`);
+        if (steps > 0) parts.push(calcAvgSpeed('escada', steps, 0));
         extra = parts.length ? parts.join(' + ') : '-';
       }
       if (e.blocks) extra += ` • ${safe(e.blocks)}`;
@@ -1217,6 +1231,7 @@
     let totBikeRuaKm = 0, totBikeRuaMin = 0;
     let totBikeErgoKm = 0, totBikeErgoMin = 0;
     let totOtherMin = 0;
+    let totTransKm = 0, totSteps = 0;
     let dietLogged = 0, dietScore = 0;
 
     Object.values(entries).forEach(e => {
@@ -1224,7 +1239,7 @@
       if (!weeks[wk]) {
         weeks[wk] = {
           wk, sessions: 0, min: 0, volKg: 0,
-          runKm: 0, swimM: 0, bikeRuaKm: 0, bikeErgoKm: 0, otherMin: 0,
+          runKm: 0, swimM: 0, bikeRuaKm: 0, bikeErgoKm: 0, otherMin: 0, transKm: 0, steps: 0,
           dietCount: 0, dietPoints: 0, sleepCount: 0, sleepSum: 0, weight: 0
         };
       }
@@ -1239,7 +1254,9 @@
           if (ex.cardioType) {
             const cDist = Number(ex.cardioDist) || 0;
             const cMin = Number(ex.cardioMin) || 0;
-            if (ex.cardioType === 'corrida') {
+            if (ex.cardioType === 'transport') { w.transKm += cDist; totTransKm += cDist; }
+            else if (ex.cardioType === 'escada') { w.steps += cDist; totSteps += cDist; }
+            else if (ex.cardioType === 'corrida') {
               w.runKm += cDist; totRunKm += cDist;
               if (cDist > 0 && cMin > 0) totRunMin += cMin;
             } else if (ex.cardioType === 'bike_rua') {
@@ -1255,7 +1272,9 @@
           }
         });
       } else if (e.category === 'esporte') {
-        if (e.sport === 'corrida') {
+        if (e.sport === 'transport') { w.transKm += e.distance || 0; totTransKm += e.distance || 0; }
+        else if (e.sport === 'escada') { w.steps += e.distance || 0; totSteps += e.distance || 0; }
+        else if (e.sport === 'corrida') {
           w.runKm += e.distance || 0; totRunKm += e.distance || 0;
           if (e.distance > 0 && e.duration > 0) totRunMin += e.duration;
         } else if (e.sport === 'natacao') {
@@ -1289,6 +1308,8 @@
     document.getElementById('totRunKm').textContent = totRunKm.toFixed(1) + ' km';
     document.getElementById('totSwimM').textContent = totSwimM + ' m';
     document.getElementById('totBikeRuaKm').textContent = totBikeRuaKm.toFixed(1) + ' km';
+    document.getElementById('totTransKm').textContent = totTransKm.toFixed(1) + ' km';
+    document.getElementById('totFloors').textContent = (totSteps / 15).toFixed(1).replace('.', ',');
     document.getElementById('totBikeErgoKm').textContent = totBikeErgoKm.toFixed(1) + ' km';
 
     document.getElementById('totRunSpeed').textContent = (totRunKm > 0 && totRunMin > 0) ? (totRunKm / (totRunMin / 60)).toFixed(1) + ' km/h' : '-';
@@ -1310,11 +1331,12 @@
             <td>${formatBR(k)}</td>
             <td>${w.weight ? w.weight.toFixed(1) + ' kg' : '-'}</td>
             <td>${w.sessions}</td>
-            <td>${w.volKg > 0 ? w.volKg.toLocaleString('pt-BR') : '-'}</td>
             <td>${w.runKm.toFixed(1)} km</td>
             <td>${w.swimM} m</td>
             <td>${w.bikeRuaKm.toFixed(1)} km</td>
             <td>${w.bikeErgoKm.toFixed(1)} km</td>
+            <td>${w.transKm.toFixed(1)} km</td>
+            <td>${(w.steps / 15).toFixed(1).replace('.', ',')}</td>
             <td>${w.otherMin} min</td>
             <td>${dPct}</td>
             <td>${sAvg}</td>
