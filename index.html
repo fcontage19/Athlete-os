@@ -149,6 +149,13 @@
     .ex-metrics.cardio-2 { grid-template-columns: repeat(2, 1fr); }
     .ex-metrics label { font-size: 10px; margin-bottom: 3px; }
     .ex-metrics input { padding: 6px 8px; font-size: 12px; border-radius: 8px; }
+    .cardio-equip-selector { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+    @media (min-width: 420px) { .cardio-equip-selector { grid-template-columns: repeat(4, 1fr); } }
+    .cardio-equip-btn {
+      padding: 8px 6px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.5); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
+    }
+    .cardio-equip-btn.active { background: rgba(34, 197, 94, 0.18); border-color: var(--success); color: var(--success); }
     .ex-vol-badge {
       margin-top: 6px; font-size: 11px; font-weight: 600; color: #86efac;
       text-align: right;
@@ -208,7 +215,6 @@
     .body-figure { text-align: center; width: 100%; }
     .body-figure svg { width: 100%; max-width: 155px; height: auto; }
     .body-figure span { display: block; font-size: 11px; color: var(--muted); margin-top: 6px; font-weight: 600; }
-    .muscle { fill: #1e293b; stroke: #334155; stroke-width: 1.2; transition: fill 0.3s; }
     .legend { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 8px; }
     .legend-bar { width: 110px; height: 8px; border-radius: 99px; background: linear-gradient(90deg, #1e293b 0%, #0284c7 35%, #f59e0b 70%, #f97316 100%); }
 
@@ -251,6 +257,134 @@
   @media (min-width: 520px) { .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
   @media (max-width: 519px) { .kpi-grid > .kpi-box:last-child:nth-child(odd) { grid-column: 1 / -1; } }
     .sport-selector .sport-btn:last-child { grid-column: span 2; }
+  .calc-bar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.chip {
+  background: #0b1222;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip.active {
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+/* Body diagrams */
+.body-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: end;
+}
+
+.body-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.body-stage {
+  position: relative;
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 440 / 650;
+}
+
+.body-base,
+.body-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.body-base {
+  object-fit: contain;
+  opacity: 0.92;
+  pointer-events: none;
+  user-select: none;
+}
+
+.body-overlay .muscle polygon {
+  fill: transparent; /* 0 estímulo = 100% transparente */
+  stroke: none;
+  mix-blend-mode: screen;
+  transition: fill 0.25s ease, opacity 0.25s ease;
+  cursor: pointer;
+}
+
+.body-overlay .muscle.selected polygon {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1.5;
+}
+
+.body-label {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+/* Legend & tooltip */
+.heat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.heat-bar {
+  flex: 1;
+  max-width: 132px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    rgba(148, 163, 184, 0.22) 0%,
+    #0ea5e9 18%,
+    #22d3ee 36%,
+    #facc15 60%,
+    #f97316 82%,
+    #ef4444 100%
+  );
+}
+
+.scale-hint {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.muscle-tooltip {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: #e2e8f0;
+  background: #152036;
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
   </style>
 </head>
 <body>
@@ -346,9 +480,9 @@
 
           <!-- SE FOR MUSCULAÇÃO / HÍBRIDO -->
           <div id="musculacaoSection">
-            <label>Adicionar exercício (ou digite "Esteira" / "Bike" para bloco cardio)</label>
+            <label>Adicionar exercício (digite "Cardio" para bloco de cardio)</label>
             <div class="add-row">
-              <input type="text" id="newExerciseInput" placeholder="Ex: Supino reto, Esteira, Bike ergométrica..." />
+              <input type="text" id="newExerciseInput" placeholder="Ex: Supino reto, Agachamento, Cardio..." />
               <button type="button" class="btn-outline-primary" id="addExerciseBtn" style="white-space:nowrap;">+ Add</button>
             </div>
             <div id="detectedPreview" class="muscle-tags-preview"></div>
@@ -428,51 +562,213 @@
         <button class="pill-btn" data-range="28">28 dias</button>
         <button class="pill-btn" data-range="all">Total</button>
       </div>
-      <div class="body-svgs">
-        <div class="body-figure">
-          <svg viewBox="0 0 180 340" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="90" cy="30" r="18" fill="#1e293b" stroke="#334155"/>
-            <rect x="82" y="48" width="16" height="14" rx="4" fill="#1e293b"/>
-            <ellipse class="muscle" data-muscle="ombros" cx="48" cy="78" rx="16" ry="15"/>
-            <ellipse class="muscle" data-muscle="ombros" cx="132" cy="78" rx="16" ry="15"/>
-            <path class="muscle" data-muscle="peito" d="M62 66 Q90 62 118 66 L114 102 Q90 108 66 102 Z"/>
-            <rect class="muscle" data-muscle="abdomen" x="69" y="106" width="42" height="58" rx="8"/>
-            <rect class="muscle" data-muscle="biceps" x="31" y="95" width="15" height="40" rx="7"/>
-            <rect class="muscle" data-muscle="biceps" x="134" y="95" width="15" height="40" rx="7"/>
-            <rect x="26" y="138" width="12" height="38" rx="6" fill="#1e293b" stroke="#334155"/>
-            <rect x="142" y="138" width="12" height="38" rx="6" fill="#1e293b" stroke="#334155"/>
-            <path class="muscle" data-muscle="quadriceps" d="M59 170 L86 170 L82 248 L62 248 Z"/>
-            <path class="muscle" data-muscle="quadriceps" d="M94 170 L121 170 L118 248 L98 248 Z"/>
-            <path class="muscle" data-muscle="adutores" d="M84 174 L90 174 L88 228 L82 228 Z"/>
-            <path class="muscle" data-muscle="adutores" d="M90 174 L96 174 L98 228 L92 228 Z"/>
-            <rect x="63" y="256" width="18" height="62" rx="7" fill="#1e293b" stroke="#334155"/>
-            <rect x="99" y="256" width="18" height="62" rx="7" fill="#1e293b" stroke="#334155"/>
-          </svg>
-          <span>FRENTE</span>
-        </div>
-        <div class="body-figure">
-          <svg viewBox="0 0 180 340" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="90" cy="30" r="18" fill="#1e293b" stroke="#334155"/>
-            <rect x="82" y="48" width="16" height="14" rx="4" fill="#1e293b"/>
-            <ellipse class="muscle" data-muscle="ombros" cx="48" cy="78" rx="16" ry="15"/>
-            <ellipse class="muscle" data-muscle="ombros" cx="132" cy="78" rx="16" ry="15"/>
-            <path class="muscle" data-muscle="costas" d="M58 64 L122 64 L112 132 L68 132 Z"/>
-            <rect class="muscle" data-muscle="triceps" x="31" y="95" width="15" height="40" rx="7"/>
-            <rect class="muscle" data-muscle="triceps" x="134" y="95" width="15" height="40" rx="7"/>
-            <rect x="26" y="138" width="12" height="38" rx="6" fill="#1e293b" stroke="#334155"/>
-            <rect x="142" y="138" width="12" height="38" rx="6" fill="#1e293b" stroke="#334155"/>
-            <rect class="muscle" data-muscle="costas" x="72" y="134" width="36" height="24" rx="6"/>
-            <ellipse class="muscle" data-muscle="gluteos" cx="74" cy="176" rx="17" ry="18"/>
-            <ellipse class="muscle" data-muscle="gluteos" cx="106" cy="176" rx="17" ry="18"/>
-            <rect class="muscle" data-muscle="posteriores" x="60" y="196" width="24" height="54" rx="10"/>
-            <rect class="muscle" data-muscle="posteriores" x="96" y="196" width="24" height="54" rx="10"/>
-            <ellipse class="muscle" data-muscle="panturrilhas" cx="72" cy="284" rx="11" ry="28"/>
-            <ellipse class="muscle" data-muscle="panturrilhas" cx="108" cy="284" rx="11" ry="28"/>
-          </svg>
-          <span>COSTAS</span>
-        </div>
+      <div class="calc-bar">
+        <button type="button" class="chip" id="btnCountMode">Contagem: Exercício</button>
+        <button type="button" class="chip" id="btnSecWeight">Secundários: 0,5×</button>
       </div>
-      <div class="legend"><span>Sem estímulo</span><div class="legend-bar"></div><span>Alto volume</span></div>
+      <div class="body-grid">
+          <!-- FRENTE -->
+          <div class="body-col">
+            <div class="body-stage">
+              <img src="frente_base.png" alt="Anatomia humana vista anterior" class="body-base" />
+              <svg id="svg-frente" viewBox="0 0 440 650" class="body-overlay" aria-label="Mapa muscular frontal">
+                <g class="muscle" data-muscle="trapezio-superior">
+                  <polygon points="200,102 184,116 158,127 182,130 204,123 208,109" />
+                  <polygon points="240,102 256,116 282,127 258,130 236,123 232,109" />
+                </g>
+                <g class="muscle" data-muscle="deltoide-lateral">
+                  <polygon points="148,126 136,136 131,154 132,174 140,180 146,166 146,144" />
+                  <polygon points="292,126 304,136 309,154 308,174 300,180 294,166 294,144" />
+                </g>
+                <g class="muscle" data-muscle="deltoide-anterior">
+                  <polygon points="164,128 148,128 145,148 146,170 158,164 166,146" />
+                  <polygon points="276,128 292,128 295,148 294,170 282,164 274,146" />
+                </g>
+                <g class="muscle" data-muscle="peitoral-clavicular">
+                  <polygon points="166,128 214,128 214,146 160,150 158,139" />
+                  <polygon points="274,128 226,128 226,146 280,150 282,139" />
+                </g>
+                <g class="muscle" data-muscle="peitoral-medio">
+                  <polygon points="160,150 214,146 214,165 168,167 159,158" />
+                  <polygon points="280,150 226,146 226,165 272,167 281,158" />
+                </g>
+                <g class="muscle" data-muscle="peitoral-inferior">
+                  <polygon points="168,167 213,165 212,176 190,180 172,178 164,172" />
+                  <polygon points="272,167 227,165 228,176 250,180 268,178 276,172" />
+                </g>
+                <g class="muscle" data-muscle="serratil-anterior">
+                  <polygon points="164,178 174,183 184,196 180,218 170,214 163,196" />
+                  <polygon points="276,178 266,183 256,196 260,218 270,214 277,196" />
+                </g>
+                <!-- Braço direito compensado pela assimetria real da imagem frontal -->
+                <g class="muscle" data-muscle="biceps-longa">
+                  <polygon points="131,170 125,188 118,214 125,220 135,196 140,174" />
+                  <polygon points="309,170 318,188 329,214 322,220 311,196 302,174" />
+                </g>
+                <g class="muscle" data-muscle="biceps-curta">
+                  <polygon points="140,174 134,196 125,220 137,222 149,198 156,174" />
+                  <polygon points="302,174 311,198 322,220 310,222 296,198 286,174" />
+                </g>
+                <g class="muscle" data-muscle="braquial">
+                  <polygon points="117,208 108,224 103,238 114,238 125,220" />
+                  <polygon points="331,208 342,224 349,238 338,238 325,220" />
+                </g>
+                <g class="muscle" data-muscle="braquiorradial">
+                  <polygon points="103,228 94,244 86,262 94,268 106,248 114,232" />
+                  <polygon points="347,228 358,244 370,262 362,268 348,248 338,232" />
+                </g>
+                <g class="muscle" data-muscle="antebraco-anterior">
+                  <polygon points="114,232 106,248 94,268 78,284 89,288 107,266 128,238" />
+                  <polygon points="338,232 348,248 362,268 386,284 375,288 352,266 324,238" />
+                </g>
+                <g class="muscle" data-muscle="reto-abdominal-superior">
+                  <polygon points="195,182 217,181 217,246 194,246" />
+                  <polygon points="245,182 223,181 223,246 246,246" />
+                </g>
+                <g class="muscle" data-muscle="reto-abdominal-inferior">
+                  <polygon points="194,248 217,248 217,298 211,326 200,312 195,282" />
+                  <polygon points="246,248 223,248 223,298 229,326 240,312 245,282" />
+                </g>
+                <g class="muscle" data-muscle="obliquo-externo">
+                  <polygon points="173,200 190,200 191,274 173,268 171,234" />
+                  <polygon points="267,200 250,200 249,274 267,268 269,234" />
+                </g>
+                <g class="muscle" data-muscle="transverso-abdomen">
+                  <polygon points="188,236 194,236 194,282 188,278" />
+                  <polygon points="252,236 246,236 246,282 252,278" />
+                </g>
+                <g class="muscle" data-muscle="iliopsoas">
+                  <polygon points="173,274 192,298 212,326 204,334 184,308 169,286" />
+                  <polygon points="267,274 248,298 228,326 236,334 256,308 271,286" />
+                </g>
+                <g class="muscle" data-muscle="tensor-fascia-lata">
+                  <polygon points="165,282 173,292 173,332 162,340 160,312" />
+                  <polygon points="275,282 267,292 267,332 278,340 280,312" />
+                </g>
+                <g class="muscle" data-muscle="adutores-quadril">
+                  <polygon points="204,336 215,332 217,366 209,404 198,398 198,364" />
+                  <polygon points="236,336 225,332 223,366 231,404 242,398 242,364" />
+                </g>
+                <g class="muscle" data-muscle="quadriceps-vasto-lateral">
+                  <polygon points="162,342 175,332 181,366 181,408 179,432 170,422 161,388 159,364" />
+                  <polygon points="278,342 265,332 259,366 259,408 261,432 270,422 279,388 281,364" />
+                </g>
+                <g class="muscle" data-muscle="quadriceps-reto-femoral">
+                  <polygon points="175,330 194,330 198,368 194,414 189,432 181,426 180,378" />
+                  <polygon points="265,330 246,330 242,368 246,414 251,432 259,426 260,378" />
+                </g>
+                <g class="muscle" data-muscle="quadriceps-vasto-medial">
+                  <polygon points="195,384 208,390 209,420 201,436 193,428 194,404" />
+                  <polygon points="245,384 232,390 231,420 239,436 247,428 246,404" />
+                </g>
+                <g class="muscle" data-muscle="tibial-anterior">
+                  <polygon points="178,476 189,476 190,530 193,572 187,570 179,520" />
+                  <polygon points="262,476 251,476 250,530 247,572 253,570 261,520" />
+                </g>
+              </svg>
+            </div>
+            <span class="body-label">FRENTE</span>
+          </div>
+
+          <!-- COSTAS -->
+          <div class="body-col">
+            <div class="body-stage">
+              <img src="costas_base.png" alt="Anatomia humana vista posterior" class="body-base" />
+              <svg id="svg-costas" viewBox="0 0 440 650" class="body-overlay" aria-label="Mapa muscular posterior">
+                <g class="muscle" data-muscle="trapezio-superior">
+                  <polygon points="204,92 182,112 160,124 188,124 214,122 215,98" />
+                  <polygon points="236,92 258,112 280,124 252,124 226,122 225,98" />
+                </g>
+                <g class="muscle" data-muscle="trapezio-medio">
+                  <polygon points="184,124 216,124 216,158 188,158 178,140" />
+                  <polygon points="256,124 224,124 224,158 252,158 262,140" />
+                </g>
+                <g class="muscle" data-muscle="trapezio-inferior">
+                  <polygon points="188,158 216,158 217,214 204,196 192,176" />
+                  <polygon points="252,158 224,158 223,214 236,196 248,176" />
+                </g>
+                <g class="muscle" data-muscle="romboides">
+                  <polygon points="184,132 198,132 199,162 184,164" />
+                  <polygon points="256,132 242,132 241,162 256,164" />
+                </g>
+                <g class="muscle" data-muscle="deltoide-posterior">
+                  <polygon points="148,126 135,136 129,154 133,172 146,170 156,150 158,136" />
+                  <polygon points="292,126 305,136 311,154 307,172 294,170 284,150 282,136" />
+                </g>
+                <g class="muscle" data-muscle="manguito-infraespinhal">
+                  <polygon points="156,132 182,132 182,164 158,168 152,148" />
+                  <polygon points="284,132 258,132 258,164 282,168 288,148" />
+                </g>
+                <g class="muscle" data-muscle="redondo-maior">
+                  <polygon points="156,168 182,164 184,182 166,188 154,182" />
+                  <polygon points="284,168 258,164 256,182 274,188 286,182" />
+                </g>
+                <g class="muscle" data-muscle="latissimo-dorso">
+                  <polygon points="158,184 184,182 202,202 206,222 188,266 176,262 170,226 158,200" />
+                  <polygon points="282,184 256,182 238,202 234,222 252,266 264,262 270,226 282,200" />
+                </g>
+                <g class="muscle" data-muscle="eretores-espinha">
+                  <polygon points="204,212 217,212 217,288 197,288 194,260" />
+                  <polygon points="236,212 223,212 223,288 243,288 246,260" />
+                </g>
+                <!-- Braço direito compensado pela assimetria real da imagem posterior -->
+                <g class="muscle" data-muscle="triceps-cabeca-lateral">
+                  <polygon points="130,164 121,182 111,206 121,210 132,188 139,168" />
+                  <polygon points="310,164 316,182 322,206 312,210 303,188 298,168" />
+                </g>
+                <g class="muscle" data-muscle="triceps-cabeca-longa">
+                  <polygon points="139,168 131,192 121,214 133,218 148,196 155,172" />
+                  <polygon points="298,168 304,192 312,214 300,218 287,196 282,172" />
+                </g>
+                <g class="muscle" data-muscle="triceps-cabeca-medial">
+                  <polygon points="111,206 101,226 112,232 126,220 121,210" />
+                  <polygon points="322,206 329,226 318,232 304,220 312,210" />
+                </g>
+                <g class="muscle" data-muscle="antebraco-posterior">
+                  <polygon points="101,226 84,244 72,266 64,282 76,286 96,262 120,234" />
+                  <polygon points="329,226 342,244 354,266 364,282 352,286 333,262 310,234" />
+                </g>
+                <g class="muscle" data-muscle="gluteo-medio">
+                  <polygon points="169,278 192,284 206,298 172,306 165,294" />
+                  <polygon points="271,278 248,284 234,298 268,306 275,294" />
+                </g>
+                <g class="muscle" data-muscle="gluteo-maximo">
+                  <polygon points="164,300 206,298 217,312 216,342 198,348 174,344 164,324" />
+                  <polygon points="276,300 234,298 223,312 224,342 242,348 266,344 276,324" />
+                </g>
+                <g class="muscle" data-muscle="isquiotibiais-biceps-femoral">
+                  <polygon points="166,348 186,350 189,400 183,440 174,432 164,388" />
+                  <polygon points="274,348 254,350 251,400 257,440 266,432 276,388" />
+                </g>
+                <g class="muscle" data-muscle="isquiotibiais-semitendineo">
+                  <polygon points="186,350 213,348 211,400 197,440 187,436 189,394" />
+                  <polygon points="254,350 227,348 229,400 243,440 253,436 251,394" />
+                </g>
+                <g class="muscle" data-muscle="gastrocnemio-lateral">
+                  <polygon points="178,458 194,458 194,514 184,528 176,506 176,480" />
+                  <polygon points="262,458 246,458 246,514 256,528 264,506 264,480" />
+                </g>
+                <g class="muscle" data-muscle="gastrocnemio-medial">
+                  <polygon points="194,460 210,462 210,518 200,534 194,520" />
+                  <polygon points="246,460 230,462 230,518 240,534 246,520" />
+                </g>
+                <g class="muscle" data-muscle="soleo">
+                  <polygon points="176,514 186,530 200,536 208,524 205,560 194,570 184,558" />
+                  <polygon points="264,514 254,530 240,536 232,524 235,560 246,570 256,558" />
+                </g>
+              </svg>
+            </div>
+            <span class="body-label">COSTAS</span>
+          </div>
+        </div>
+
+        <div class="heat-legend">
+          <span>Sem estímulo (0)</span>
+          <div class="heat-bar" aria-hidden="true"></div>
+          <span id="legend-max">Alto volume (10+)</span>
+        </div>
+        <p id="scale-hint" class="scale-hint">Toque em qualquer porção muscular para ver os estímulos.</p>
+        <div id="muscle-tooltip" class="muscle-tooltip" role="status" hidden></div>
     </div>
     <div class="card">
       <div class="card-title">Estímulos por Grupo Muscular</div>
@@ -552,6 +848,7 @@
   </button>
 </nav>
 
+<script src="mapa-muscular.js"></script>
 <script>
   const MUSCLE_LABELS = {
     peito: 'Peitoral', costas: 'Costas', ombros: 'Ombros',
@@ -829,15 +1126,17 @@
   document.getElementById('durationMin').addEventListener('input', updateSpeedPreview);
   document.getElementById('sportDist').addEventListener('input', updateSpeedPreview);
 
+  function isCardioKeyword(name) {
+    return /\bcardio\b/.test(normalizeText(name).trim());
+  }
+
   const newExInput = document.getElementById('newExerciseInput');
   newExInput.addEventListener('input', () => {
     const val = newExInput.value.trim();
     const preview = document.getElementById('detectedPreview');
     if (!val) { preview.innerHTML = ''; return; }
-    const cType = detectCardioType(val);
-    if (cType) {
-      const label = 'Cardio: ' + ({ corrida: 'Corrida/Esteira', bike_rua: 'Bike Rua', bike_ergo: 'Bike Ergométrica', transport: 'Transport', escada: 'Escada' })[cType];
-      preview.innerHTML = `<span class="m-tag cardio">${label} (tempo + ${cType === 'escada' ? 'degraus' : 'km'})</span>`;
+    if (isCardioKeyword(val)) {
+      preview.innerHTML = `<span class="m-tag cardio">Bloco Cardio • Escolha Esteira, Transport, Bike ou Escada</span>`;
       return;
     }
     const mList = detectMuscles(val);
@@ -846,15 +1145,30 @@
       : `<span style="font-size:10px; color:var(--muted);">Nenhum grupo específico detectado</span>`;
   });
 
+  const CARDIO_EQUIP_OPTIONS = [
+    { type: 'corrida', label: 'Esteira' },
+    { type: 'transport', label: 'Transport' },
+    { type: 'bike_ergo', label: 'Bike' },
+    { type: 'escada', label: 'Escada' }
+  ];
+  const CARDIO_EQUIP_BY_TYPE = Object.fromEntries(CARDIO_EQUIP_OPTIONS.map(o => [o.type, o]));
+  const CARDIO_STANDARD_NAME_RE = /^cardio(\s*[—-]\s*(esteira|transport|bike|escada))?$/;
+
+  function getCardioEquipOptionValue(cardioType) {
+    if (cardioType === 'pending') return '';
+    if (cardioType === 'bike_rua') return 'bike_ergo';
+    return CARDIO_EQUIP_BY_TYPE[cardioType] ? cardioType : '';
+  }
+
   function addExerciseFromInput() {
     const name = newExInput.value.trim();
     if (!name) return;
-    const cardioType = detectCardioType(name);
+    const isCardio = isCardioKeyword(name);
     currentExercises.push({
       id: 'ex_' + Date.now() + Math.random().toString(36).slice(2, 5),
-      name,
-      muscles: cardioType ? [] : detectMuscles(name),
-      cardioType,
+      name: isCardio && normalizeText(name) === 'cardio' ? 'Cardio' : name,
+      muscles: isCardio ? [] : detectMuscles(name),
+      cardioType: isCardio ? 'pending' : null,
       sets: '', reps: '', weight: '',
       cardioMin: '', cardioDist: '',
       done: true
@@ -886,22 +1200,37 @@
     currentExercises.forEach((ex, idx) => {
       const card = document.createElement('div');
       const isCardio = !!ex.cardioType;
+      const isPendingCardio = ex.cardioType === 'pending';
       card.className = 'exercise-card' + (ex.done ? ' done' : '') + (isCardio ? ' cardio-block' : '');
 
       const subText = isCardio
-        ? 'Bloco Cardio • Soma em ' + ({ corrida: 'Corrida', bike_rua: 'Bike Rua', bike_ergo: 'Bike Ergo.', transport: 'Transport', escada: 'Escada' })[ex.cardioType]
+        ? (isPendingCardio
+            ? 'Bloco Cardio • Escolha o equipamento'
+            : 'Bloco Cardio • Soma em ' + (({ corrida: 'Corrida', bike_rua: 'Bike Rua', bike_ergo: 'Bike Ergo.', transport: 'Transport', escada: 'Escada' })[ex.cardioType] || 'Cardio'))
         : (ex.muscles && ex.muscles.length ? ex.muscles.map(m => MUSCLE_LABELS[m]).join(', ') : 'Grupo geral');
 
       let metricsHTML = '';
       if (isCardio) {
-        const spd = calcAvgSpeed(ex.cardioType, ex.cardioDist, ex.cardioMin);
-        metricsHTML = `
-          <div class="ex-metrics cardio-2">
-            <div><label>Tempo (min)</label><input type="number" class="inp-cmin" min="0" placeholder="Ex: 5" value="${ex.cardioMin || ''}"></div>
-            <div><label>${ex.cardioType === 'escada' ? 'Degraus' : 'Distância (km)'}</label><input type="number" class="inp-cdist" min="0" step="${ex.cardioType === 'escada' ? 1 : 0.1}" placeholder="${ex.cardioType === 'escada' ? 'Ex: 150' : 'Ex: 0.7'}" value="${ex.cardioDist || ''}"></div>
-          </div>
-          <div class="ex-vol-badge" data-spd>${spd ? spd : ''}</div>
-        `;
+        const selectedEquip = getCardioEquipOptionValue(ex.cardioType);
+        const equipBtnsHTML = CARDIO_EQUIP_OPTIONS.map(o =>
+          `<button type="button" class="cardio-equip-btn${o.type === selectedEquip ? ' active' : ''}" data-cardio-type="${o.type}">${o.label}</button>`
+        ).join('');
+        if (isPendingCardio) {
+          metricsHTML = `
+            <div class="cardio-equip-selector">${equipBtnsHTML}</div>
+            <div style="font-size:11px; color:var(--muted); text-align:center; padding:4px 0;">Selecione uma opção acima para preencher tempo e distância/degraus.</div>
+          `;
+        } else {
+          const spd = calcAvgSpeed(ex.cardioType, ex.cardioDist, ex.cardioMin);
+          metricsHTML = `
+            <div class="cardio-equip-selector">${equipBtnsHTML}</div>
+            <div class="ex-metrics cardio-2">
+              <div><label>Tempo (min)</label><input type="number" class="inp-cmin" min="0" placeholder="Ex: 5" value="${ex.cardioMin || ''}"></div>
+              <div><label>${ex.cardioType === 'escada' ? 'Degraus' : 'Distância (km)'}</label><input type="number" class="inp-cdist" min="0" step="${ex.cardioType === 'escada' ? 1 : 0.1}" placeholder="${ex.cardioType === 'escada' ? 'Ex: 150' : 'Ex: 0.7'}" value="${ex.cardioDist || ''}"></div>
+            </div>
+            <div class="ex-vol-badge" data-spd>${spd ? spd : ''}</div>
+          `;
+        }
       } else {
         const vol = (Number(ex.sets) || 0) * (Number(ex.reps) || 0) * (Number(ex.weight) || 0);
         metricsHTML = `
@@ -918,7 +1247,7 @@
         <div class="ex-header">
           <input type="checkbox" ${ex.done ? 'checked' : ''} />
           <div class="ex-info">
-            <span class="ex-name">${ex.name}</span>
+            <span class="ex-name">${safe(ex.name)}</span>
             <span class="ex-muscles">${subText}</span>
           </div>
           <button type="button" class="btn-remove" title="Remover">×</button>
@@ -937,17 +1266,31 @@
       });
 
       if (isCardio) {
+        card.querySelectorAll('.cardio-equip-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const opt = CARDIO_EQUIP_BY_TYPE[btn.dataset.cardioType];
+            if (!opt) return;
+            currentExercises[idx].cardioType = opt.type;
+            const curNorm = normalizeText(currentExercises[idx].name).trim();
+            if (!curNorm || CARDIO_STANDARD_NAME_RE.test(curNorm)) {
+              currentExercises[idx].name = `Cardio — ${opt.label}`;
+            }
+            renderExercisesList();
+          });
+        });
         const cMin = card.querySelector('.inp-cmin');
         const cDist = card.querySelector('.inp-cdist');
         const spdEl = card.querySelector('[data-spd]');
-        const onCardioInput = () => {
-          currentExercises[idx].cardioMin = cMin.value;
-          currentExercises[idx].cardioDist = cDist.value;
-          const s = calcAvgSpeed(ex.cardioType, cDist.value, cMin.value);
-          spdEl.textContent = s || '';
-        };
-        cMin.addEventListener('input', onCardioInput);
-        cDist.addEventListener('input', onCardioInput);
+        if (cMin && cDist && spdEl) {
+          const onCardioInput = () => {
+            currentExercises[idx].cardioMin = cMin.value;
+            currentExercises[idx].cardioDist = cDist.value;
+            const s = calcAvgSpeed(currentExercises[idx].cardioType, cDist.value, cMin.value);
+            spdEl.textContent = s || '';
+          };
+          cMin.addEventListener('input', onCardioInput);
+          cDist.addEventListener('input', onCardioInput);
+        }
       } else {
         const iSets = card.querySelector('.inp-sets');
         const iReps = card.querySelector('.inp-reps');
@@ -1129,6 +1472,7 @@
         (e.exercises || []).forEach(x => {
           if (!x.done) return;
           if (x.cardioType === 'escada') steps += Number(x.cardioDist) || 0;
+          else if (x.cardioType === 'pending') return;
           else if (x.cardioType) cKm += Number(x.cardioDist) || 0;
           else vol += (Number(x.sets) || 0) * (Number(x.reps) || 0) * (Number(x.weight) || 0);
         });
@@ -1164,35 +1508,38 @@
     });
   });
 
+  let countMode = 'exercicio', secWeight = 0.5;
+  document.getElementById('btnCountMode').addEventListener('click', ev => {
+    countMode = countMode === 'exercicio' ? 'series' : 'exercicio';
+    ev.currentTarget.textContent = 'Contagem: ' + (countMode === 'series' ? 'Séries' : 'Exercício');
+    renderBodyMap();
+  });
+  document.getElementById('btnSecWeight').addEventListener('click', ev => {
+    secWeight = secWeight ? 0 : 0.5;
+    ev.currentTarget.textContent = 'Secundários: ' + (secWeight ? '0,5×' : '0×');
+    renderBodyMap();
+  });
+
   function renderBodyMap() {
-    const counts = {};
-    Object.keys(MUSCLE_LABELS).forEach(m => counts[m] = 0);
+    const map = window.AthleteMuscleMap;
+    if (!map) return;
     const today = new Date();
-    Object.values(entries).flatMap(d => sessionsOf(d).map(s => ({ ...s, date: d.date }))).forEach(e => {
-      if (e.category !== 'musculacao') return;
-      if (bodyRange !== 'all') {
-        const diff = (today - new Date(e.date + 'T12:00:00')) / (1000 * 60 * 60 * 24);
-        if (diff > Number(bodyRange)) return;
-      }
-      (e.exercises || []).forEach(ex => {
-        if (ex.done === false || ex.cardioType) return;
-        const mList = (ex.muscles && ex.muscles.length) ? ex.muscles : detectMuscles(ex.name);
-        mList.forEach(m => { if (counts[m] !== undefined) counts[m]++; });
-      });
-    });
-    const maxVal = Math.max(1, ...Object.values(counts));
-    document.querySelectorAll('.muscle').forEach(el => {
-      const val = counts[el.dataset.muscle] || 0;
-      if (val === 0) el.style.fill = '#1e293b';
-      else {
-        const r = val / maxVal;
-        el.style.fill = r < 0.4 ? '#0284c7' : (r < 0.75 ? '#f59e0b' : '#f97316');
-      }
-    });
-    document.getElementById('muscleStatsGrid').innerHTML = Object.keys(MUSCLE_LABELS).map(m => `
+    const age = k => (today - new Date(k + 'T12:00:00')) / 86400000;
+    const keys = Object.keys(entries).filter(k => bodyRange === 'all' || age(k) <= Number(bodyRange));
+    const data = {};
+    keys.forEach(k => { data[k] = { date: k, sessions: sessionsOf(entries[k]) }; });
+    const logs = keys.length ? map.parseAthleteOSData(data).logs : [];
+    const weeks = bodyRange === 'all' ? Math.max(1, ...keys.map(k => age(k) / 7)) : Number(bodyRange) / 7;
+    const config = { ...map.HEATMAP_CONFIG, countMode, secondaryWeight: secWeight };
+    config.maxWeeklyVolume = map.HEATMAP_CONFIG.maxWeeklyVolume * weeks;
+    map.renderMuscleHeatmap(map.calculateMuscleVolume(logs, config), config);
+    const tip = document.getElementById('muscle-tooltip');
+    if (tip) tip.hidden = true;
+    const groups = map.calculateGroupStimuli(logs, config);
+    document.getElementById('muscleStatsGrid').innerHTML = map.DISPLAY_GROUPS.map(g => `
       <div class="kpi-box" style="padding: 8px;">
-        <div class="kpi-val" style="font-size: 16px;">${counts[m]}</div>
-        <div class="kpi-lbl">${MUSCLE_LABELS[m]}</div>
+        <div class="kpi-val" style="font-size: 16px;">${groups[g.key]}</div>
+        <div class="kpi-lbl">${g.label}</div>
       </div>
     `).join('');
   }
@@ -1230,6 +1577,7 @@
       (s.exercises || []).forEach(x => {
         if (!x.done) return;
         const cardio = x.cardioType || detectCardioType(x.name);
+        if (cardio === 'pending') return;
         if (cardio) addMode(t, cardio, x.cardioDist, x.cardioMin);
         else t.volKg += num(x.sets) * num(x.reps) * num(x.weight);
       });
