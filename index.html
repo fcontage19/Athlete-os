@@ -246,7 +246,10 @@
     .add-row { display: flex; gap: 8px; }
   .slot-selector { grid-template-columns: repeat(6, 1fr) !important; } .slot-btn { grid-column: span 2; } .slot-btn[data-slot="free"], .slot-btn[data-slot="rest"] { grid-column: span 3; }
     [data-vol], #dailyVolumeBadge { display: none !important; }
-    .kpi-box:has(#totVolKg) { display: none; }
+      .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .kpi-sub { font-size: 11px; color: var(--success); margin-top: 3px; }
+  @media (min-width: 520px) { .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+  @media (max-width: 519px) { .kpi-grid > .kpi-box:last-child:nth-child(odd) { grid-column: 1 / -1; } }
   </style>
 </head>
 <body>
@@ -478,28 +481,15 @@
 
   <!-- ABA 3: SEMANAS -->
   <section id="tab-semanas" class="tab-pane">
+    <div class="body-controls">
+      <button type="button" class="pill-btn" data-period="7">7 dias</button>
+      <button type="button" class="pill-btn" data-period="30">30 dias</button>
+      <button type="button" class="pill-btn active" data-period="all">Total</button>
+    </div>
     <div class="card">
-      <div class="card-title">Total Acumulado</div>
-      <div class="grid-4">
-        <div class="kpi-box"><div class="kpi-val" id="totSessions">0</div><div class="kpi-lbl">Treinos + Esportes</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totHours">0h</div><div class="kpi-lbl">Tempo Total</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totVolKg">0 kg</div><div class="kpi-lbl">Volume Força</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totDietPct">0%</div><div class="kpi-lbl">Aderência Dieta</div></div>
-      </div>
-      <div class="grid-4" style="margin-top: 10px;">
-        <div class="kpi-box"><div class="kpi-val" id="totRunKm">0 km</div><div class="kpi-lbl">Corrida/Esteira</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totSwimM">0 m</div><div class="kpi-lbl">Natação</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totBikeRuaKm">0 km</div><div class="kpi-lbl">Bike Rua</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totBikeErgoKm">0 km</div><div class="kpi-lbl">Bike Ergo.</div></div>
-      </div>
-      <div class="grid-4" style="margin-top: 10px;">
-        <div class="kpi-box"><div class="kpi-val" id="totRunSpeed">-</div><div class="kpi-lbl">Vel. Corrida</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totSwimSpeed">-</div><div class="kpi-lbl">Vel. Natação</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totBikeRuaSpeed">-</div><div class="kpi-lbl">Vel. Bike Rua</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totBikeErgoSpeed">-</div><div class="kpi-lbl">Vel. Bike Ergo.</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totTransKm">0 km</div><div class="kpi-lbl">Transport</div></div>
-        <div class="kpi-box"><div class="kpi-val" id="totFloors">0</div><div class="kpi-lbl">Andares</div></div>
-      </div>
+      <div class="card-title" id="weeklyTitle">Total Acumulado</div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <p id="kpiEmpty" class="hidden" style="font-size:13px; color:var(--muted); text-align:center;">Registre seu primeiro treino para destravar suas métricas.</p>
     </div>
 
     <div class="card">
@@ -516,25 +506,8 @@
       <div class="card-title">Fechamento por Semana</div>
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Semana</th>
-              <th>Peso</th>
-              <th>Sessões</th>
-              <th>Corrida</th>
-              <th>Natação</th>
-              <th>Bike Rua</th>
-              <th>Bike Ergo.</th>
-              <th>Transport</th>
-              <th>Escada (andares)</th>
-              <th>Outros</th>
-              <th>Dieta</th>
-              <th>Sono</th>
-            </tr>
-          </thead>
-          <tbody id="weeklyTableBody">
-            <tr><td colspan="11" style="text-align:center; color: var(--muted);">Sem dados semanais ainda.</td></tr>
-          </tbody>
+          <thead id="weeklyHead"></thead>
+          <tbody id="weeklyTableBody"></tbody>
         </table>
       </div>
     </div>
@@ -1181,9 +1154,9 @@
     }).join('');
   }
 
-  document.querySelectorAll('.pill-btn').forEach(btn => {
+  document.querySelectorAll('.pill-btn:not([data-period])').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.pill-btn:not([data-period])').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       bodyRange = btn.dataset.range;
       renderBodyMap();
@@ -1223,127 +1196,107 @@
     `).join('');
   }
 
-  function renderWeekly() {
-    const weeks = {};
-    let totSessions = 0, totMin = 0, totVolKg = 0;
-    let totRunKm = 0, totRunMin = 0;
-    let totSwimM = 0, totSwimMin = 0;
-    let totBikeRuaKm = 0, totBikeRuaMin = 0;
-    let totBikeErgoKm = 0, totBikeErgoMin = 0;
-    let totOtherMin = 0;
-    let totTransKm = 0, totSteps = 0;
-    let dietLogged = 0, dietScore = 0;
+  let weekPeriod = 'all';
+  document.querySelectorAll('.pill-btn[data-period]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      weekPeriod = btn.dataset.period;
+      document.querySelectorAll('.pill-btn[data-period]').forEach(b => b.classList.toggle('active', b === btn));
+      renderWeekly();
+    });
+  });
 
-    Object.values(entries).forEach(e => {
-      const wk = getWeekKey(e.date);
-      if (!weeks[wk]) {
-        weeks[wk] = {
-          wk, sessions: 0, min: 0, volKg: 0,
-          runKm: 0, swimM: 0, bikeRuaKm: 0, bikeErgoKm: 0, otherMin: 0, transKm: 0, steps: 0,
-          dietCount: 0, dietPoints: 0, sleepCount: 0, sleepSum: 0, weight: 0
-        };
-      }
-      const w = weeks[wk];
-      sessionsOf(e).forEach(e => {
-      w.sessions++; totSessions++;
-      w.min += e.duration || 0; totMin += e.duration || 0;
+  const MODES = [
+    ['corrida', 'Corrida / Esteira', 'Corrida', 'km'], ['natacao', 'Natação', 'Natação', 'm'],
+    ['bike_rua', 'Bike Rua', 'Bike Rua', 'km'], ['bike_ergo', 'Bike Ergo.', 'Bike Ergo.', 'km'],
+    ['outros', 'Outros Esportes', 'Outros', 'min'], ['transport', 'Transport', 'Transport', 'km'],
+    ['escada', 'Andares', 'Andares', 'andares']
+  ];
+  const num = v => Number(v) || 0;
+  const newTotals = () => ({ sessions: 0, min: 0, volKg: 0, diet: 0, dietPts: 0, sleepN: 0, sleep: 0, weight: 0, mode: {} });
 
-      if (e.category === 'musculacao') {
-        (e.exercises || []).forEach(ex => {
-          if (!ex.done) return;
-          if (ex.cardioType) {
-            const cDist = Number(ex.cardioDist) || 0;
-            const cMin = Number(ex.cardioMin) || 0;
-            if (ex.cardioType === 'transport') { w.transKm += cDist; totTransKm += cDist; }
-            else if (ex.cardioType === 'escada') { w.steps += cDist; totSteps += cDist; }
-            else if (ex.cardioType === 'corrida') {
-              w.runKm += cDist; totRunKm += cDist;
-              if (cDist > 0 && cMin > 0) totRunMin += cMin;
-            } else if (ex.cardioType === 'bike_rua') {
-              w.bikeRuaKm += cDist; totBikeRuaKm += cDist;
-              if (cDist > 0 && cMin > 0) totBikeRuaMin += cMin;
-            } else if (ex.cardioType === 'bike_ergo') {
-              w.bikeErgoKm += cDist; totBikeErgoKm += cDist;
-              if (cDist > 0 && cMin > 0) totBikeErgoMin += cMin;
-            }
-          } else {
-            const v = (Number(ex.sets) || 0) * (Number(ex.reps) || 0) * (Number(ex.weight) || 0);
-            w.volKg += v; totVolKg += v;
-          }
-        });
-      } else if (e.category === 'esporte') {
-        if (e.sport === 'transport') { w.transKm += e.distance || 0; totTransKm += e.distance || 0; }
-        else if (e.sport === 'escada') { w.steps += e.distance || 0; totSteps += e.distance || 0; }
-        else if (e.sport === 'corrida') {
-          w.runKm += e.distance || 0; totRunKm += e.distance || 0;
-          if (e.distance > 0 && e.duration > 0) totRunMin += e.duration;
-        } else if (e.sport === 'natacao') {
-          w.swimM += e.distance || 0; totSwimM += e.distance || 0;
-          if (e.distance > 0 && e.duration > 0) totSwimMin += e.duration;
-        } else if (e.sport === 'bike_rua') {
-          w.bikeRuaKm += e.distance || 0; totBikeRuaKm += e.distance || 0;
-          if (e.distance > 0 && e.duration > 0) totBikeRuaMin += e.duration;
-        } else if (e.sport === 'bike_ergo') {
-          w.bikeErgoKm += e.distance || 0; totBikeErgoKm += e.distance || 0;
-          if (e.distance > 0 && e.duration > 0) totBikeErgoMin += e.duration;
-        } else {
-          w.otherMin += e.duration || 0; totOtherMin += e.duration || 0;
-        }
-      }
+  // Soma uma atividade; a velocidade usa só o que tem distância e tempo
+  function addMode(t, key, dist, min) {
+    const k = MODES.some(m => m[0] === key) ? key : 'outros';
+    const m = t.mode[k] || (t.mode[k] = { dist: 0, min: 0, spdDist: 0, spdMin: 0 });
+    m.dist += num(dist); m.min += num(min);
+    if (num(dist) > 0 && num(min) > 0) { m.spdDist += num(dist); m.spdMin += num(min); }
+  }
 
+  function addDay(t, e) {
+    sessionsOf(e).forEach(s => {
+      t.sessions++; t.min += num(s.duration);
+      if (s.category === 'esporte') return addMode(t, s.sport, s.distance, s.duration);
+      (s.exercises || []).forEach(x => {
+        if (!x.done) return;
+        const cardio = x.cardioType || detectCardioType(x.name);
+        if (cardio) addMode(t, cardio, x.cardioDist, x.cardioMin);
+        else t.volKg += num(x.sets) * num(x.reps) * num(x.weight);
       });
+    });
+    if (e.diet) { t.diet++; t.dietPts += e.diet === '100' ? 1 : (e.diet === 'parcial' ? 0.5 : 0); }
+    if (num(e.sleep) > 0) { t.sleepN++; t.sleep += num(e.sleep); }
+    if (num(e.weight) > 0) t.weight = num(e.weight);
+  }
 
-      if (e.diet) {
-        const pts = e.diet === '100' ? 1 : (e.diet === 'parcial' ? 0.5 : 0);
-        w.dietCount++; w.dietPoints += pts; dietLogged++; dietScore += pts;
-      }
-      if (e.sleep > 0) { w.sleepCount++; w.sleepSum += e.sleep; }
-      if (e.weight > 0) w.weight = e.weight;
+  const br = (v, d = 1) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  // Valor principal de uma modalidade, ou null se não houver nada
+  function modeValue(t, key, unit) {
+    const m = t.mode[key];
+    if (!m) return null;
+    if (key === 'escada') return m.dist > 0 ? br(m.dist / 15) : (m.min > 0 ? m.min + ' min' : null);
+    if (unit !== 'min' && m.dist > 0) return (unit === 'km' ? br(m.dist) : br(m.dist, 0)) + ' ' + unit;
+    return m.min > 0 ? m.min + ' min' : null;
+  }
+
+  function renderWeekly() {
+    let since = '', today = getTodayISO();
+    if (weekPeriod !== 'all') {
+      const d = new Date(today + 'T12:00:00');
+      d.setDate(d.getDate() - (Number(weekPeriod) - 1));
+      since = d.toISOString().slice(0, 10);
+    }
+    const days = Object.keys(entries).sort().filter(k => !since || (k >= since && k <= today));
+    const total = newTotals(), weeks = {};
+    days.forEach(k => {
+      const wk = getWeekKey(k);
+      addDay(total, entries[k]);
+      addDay(weeks[wk] || (weeks[wk] = newTotals()), entries[k]);
     });
 
-    document.getElementById('totSessions').textContent = totSessions;
-    document.getElementById('totHours').textContent = (totMin / 60).toFixed(1) + 'h';
-    document.getElementById('totVolKg').textContent = totVolKg.toLocaleString('pt-BR') + ' kg';
-    document.getElementById('totDietPct').textContent = dietLogged ? Math.round((dietScore / dietLogged) * 100) + '%' : '0%';
-    document.getElementById('totRunKm').textContent = totRunKm.toFixed(1) + ' km';
-    document.getElementById('totSwimM').textContent = totSwimM + ' m';
-    document.getElementById('totBikeRuaKm').textContent = totBikeRuaKm.toFixed(1) + ' km';
-    document.getElementById('totTransKm').textContent = totTransKm.toFixed(1) + ' km';
-    document.getElementById('totFloors').textContent = (totSteps / 15).toFixed(1).replace('.', ',');
-    document.getElementById('totBikeErgoKm').textContent = totBikeErgoKm.toFixed(1) + ' km';
+    document.getElementById('weeklyTitle').textContent = weekPeriod === 'all' ? 'Total Acumulado' : `Resumo • ${weekPeriod} dias`;
 
-    document.getElementById('totRunSpeed').textContent = (totRunKm > 0 && totRunMin > 0) ? (totRunKm / (totRunMin / 60)).toFixed(1) + ' km/h' : '-';
-    document.getElementById('totSwimSpeed').textContent = (totSwimM > 0 && totSwimMin > 0) ? (totSwimM / totSwimMin).toFixed(0) + ' m/min' : '-';
-    document.getElementById('totBikeRuaSpeed').textContent = (totBikeRuaKm > 0 && totBikeRuaMin > 0) ? (totBikeRuaKm / (totBikeRuaMin / 60)).toFixed(1) + ' km/h' : '-';
-    document.getElementById('totBikeErgoSpeed').textContent = (totBikeErgoKm > 0 && totBikeErgoMin > 0) ? (totBikeErgoKm / (totBikeErgoMin / 60)).toFixed(1) + ' km/h' : '-';
-
-    const wkKeys = Object.keys(weeks).sort();
-    const tbody = document.getElementById('weeklyTableBody');
-    if (!wkKeys.length) {
-      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; color: var(--muted);">Sem dados semanais ainda.</td></tr>';
-    } else {
-      tbody.innerHTML = wkKeys.slice().reverse().map(k => {
-        const w = weeks[k];
-        const dPct = w.dietCount ? Math.round((w.dietPoints / w.dietCount) * 100) + '%' : '-';
-        const sAvg = w.sleepCount ? (w.sleepSum / w.sleepCount).toFixed(1) + 'h' : '-';
-        return `
-          <tr>
-            <td>${formatBR(k)}</td>
-            <td>${w.weight ? w.weight.toFixed(1) + ' kg' : '-'}</td>
-            <td>${w.sessions}</td>
-            <td>${w.runKm.toFixed(1)} km</td>
-            <td>${w.swimM} m</td>
-            <td>${w.bikeRuaKm.toFixed(1)} km</td>
-            <td>${w.bikeErgoKm.toFixed(1)} km</td>
-            <td>${w.transKm.toFixed(1)} km</td>
-            <td>${(w.steps / 15).toFixed(1).replace('.', ',')}</td>
-            <td>${w.otherMin} min</td>
-            <td>${dPct}</td>
-            <td>${sAvg}</td>
-          </tr>
-        `;
-      }).join('');
+    const cards = [];
+    const card = (val, lbl, sub) => cards.push(`<div class="kpi-box"><div class="kpi-val">${val}</div><div class="kpi-lbl">${lbl}</div>${sub ? `<div class="kpi-sub">${sub}</div>` : ''}</div>`);
+    if (days.length) {
+      card(total.sessions, 'Treinos + Esportes');
+      card(br(total.min / 60) + 'h', 'Tempo Total');
+      if (total.diet) card(Math.round(total.dietPts / total.diet * 100) + '%', 'Aderência Dieta');
+      MODES.forEach(([key, label, , unit]) => {
+        const v = modeValue(total, key, unit);
+        if (v === null) return;
+        const m = total.mode[key];
+        const sub = ['outros', 'escada'].includes(key) ? '' : calcAvgSpeed(key, m.spdDist, m.spdMin);
+        card(v, label, sub);
+      });
     }
+    document.getElementById('kpiGrid').innerHTML = cards.join('');
+    document.getElementById('kpiEmpty').classList.toggle('hidden', cards.length > 0);
+
+    // colunas: [título, função que devolve o valor ou null, fixa]
+    const cols = [
+      ['Peso', w => w.weight > 0 ? br(w.weight) + ' kg' : null],
+      ['Sessões', w => w.sessions, true],
+      ['Tempo', w => w.min > 0 ? w.min + ' min' : null, true],
+      ...MODES.map(([key, , title, unit]) => [title, w => modeValue(w, key, unit)]),
+      ['Dieta', w => w.diet ? Math.round(w.dietPts / w.diet * 100) + '%' : null],
+      ['Sono', w => w.sleepN ? br(w.sleep / w.sleepN) + 'h' : null]
+    ];
+    const wkKeys = Object.keys(weeks).sort();
+    const used = cols.filter(([, get, fixed]) => fixed || wkKeys.some(k => get(weeks[k]) !== null));
+    document.getElementById('weeklyHead').innerHTML = wkKeys.length ? `<tr><th>Semana</th>${used.map(c => `<th>${c[0]}</th>`).join('')}</tr>` : '';
+    document.getElementById('weeklyTableBody').innerHTML = wkKeys.length
+      ? wkKeys.slice().reverse().map(k => `<tr><td>${formatBR(k)}</td>${used.map(c => `<td>${c[1](weeks[k]) ?? '-'}</td>`).join('')}</tr>`).join('')
+      : '<tr><td style="text-align:center; color: var(--muted);">Sem dados neste período.</td></tr>';
 
     const labels = wkKeys.map(formatBR);
     const weights = wkKeys.map(k => weeks[k].weight || null);
