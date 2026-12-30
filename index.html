@@ -250,6 +250,7 @@
   .kpi-sub { font-size: 11px; color: var(--success); margin-top: 3px; }
   @media (min-width: 520px) { .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
   @media (max-width: 519px) { .kpi-grid > .kpi-box:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+    .sport-selector .sport-btn:last-child { grid-column: span 2; }
   </style>
 </head>
 <body>
@@ -767,7 +768,7 @@
     const builder = document.getElementById('workoutBuilder');
     if (selectedSlot === 'rest') { builder.classList.add('hidden'); return; }
     builder.classList.remove('hidden');
-    document.getElementById('builderTitle').textContent = `Treino do dia (Slot ${selectedSlot})`;
+    document.getElementById('builderTitle').textContent = selectedSlot === 'free' ? 'Só hoje' : `Treino do dia (Treino ${selectedSlot})`;
     document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === currentCategory));
 
     const sportSec = document.getElementById('sportSection');
@@ -835,8 +836,8 @@
     if (!val) { preview.innerHTML = ''; return; }
     const cType = detectCardioType(val);
     if (cType) {
-      const label = cType === 'corrida' ? 'Cardio: Corrida/Esteira' : (cType === 'bike_rua' ? 'Cardio: Bike Rua' : 'Cardio: Bike Ergométrica');
-      preview.innerHTML = `<span class="m-tag cardio">${label} (tempo + km)</span>`;
+      const label = 'Cardio: ' + ({ corrida: 'Corrida/Esteira', bike_rua: 'Bike Rua', bike_ergo: 'Bike Ergométrica', transport: 'Transport', escada: 'Escada' })[cType];
+      preview.innerHTML = `<span class="m-tag cardio">${label} (tempo + ${cType === 'escada' ? 'degraus' : 'km'})</span>`;
       return;
     }
     const mList = detectMuscles(val);
@@ -1300,7 +1301,7 @@
 
     const labels = wkKeys.map(formatBR);
     const weights = wkKeys.map(k => weeks[k].weight || null);
-    const sleeps = wkKeys.map(k => weeks[k].sleepCount ? +(weeks[k].sleepSum / weeks[k].sleepCount).toFixed(1) : null);
+    const sleeps = wkKeys.map(k => weeks[k].sleepN ? +(weeks[k].sleep / weeks[k].sleepN).toFixed(1) : null);
 
     if (weightChart) weightChart.destroy();
     weightChart = new Chart(document.getElementById('weightChart'), {
