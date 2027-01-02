@@ -426,6 +426,11 @@
   .btn-outline-primary { background: var(--field); }
     body:has(#tab-hoje:not(.active)) .temas { display: none !important; }
     [data-theme="bege"] .btn-danger { color: #9b1c1c; border-color: #b96a6a; }
+    .kpi-box[data-mode] { cursor: pointer; }
+  .kpi-box[data-mode] .kpi-lbl::after { content: " ›"; color: var(--primary); font-weight: 800; }
+  .kpi-box.aberto { box-shadow: inset 0 -3px 0 var(--primary); }
+  .ico { width: 1.4em; height: 1.4em; vertical-align: -0.35em; }
+  .kpi-ico .ico { width: 38px; height: 38px; color: var(--primary); }
   </style>
 </head>
 <body>
@@ -831,6 +836,11 @@
     <div class="card">
       <div class="card-title" id="weeklyTitle">Total Acumulado</div>
       <div class="kpi-grid" id="kpiGrid"></div>
+      <div id="evoBox" class="hidden" style="margin-top:14px;">
+        <div class="card-title" id="evoTitle"></div>
+        <div id="evoToggle" style="display:flex; gap:8px; margin-bottom:10px;"></div>
+        <div style="position:relative; height:220px;"><canvas id="evoChart"></canvas></div>
+      </div>
       <p id="kpiEmpty" class="hidden" style="font-size:13px; color:var(--muted); text-align:center;">Registre seu primeiro treino para destravar suas métricas.</p>
     </div>
 
@@ -895,6 +905,17 @@
 
 <script src="mapa-muscular.js"></script>
 <script>
+  const ICONS = {
+    corrida: '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"><circle cx="31" cy="7" r="4.5" fill="currentColor" stroke="none"/><path d="M28 15L21 28" stroke-width="7"/><path d="M27 16L18 15L13 22"/><path d="M27 17L33 23L41 21"/><path d="M21 27L30 32L28 43"/><path d="M21 27L15 36L4 37"/></svg>',
+    natacao: '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"><circle cx="35" cy="17" r="4.5" fill="currentColor" stroke="none"/><path d="M7 28L27 23" stroke-width="7"/><path d="M27 22L17 12L7 17"/><path d="M3 36q5-4 10 0t10 0t10 0t12 0" stroke-width="4"/><path d="M3 44q5-4 10 0t10 0t10 0t12 0" stroke-width="3"/></svg>',
+    bike_rua: '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"><circle cx="10" cy="35" r="8" stroke-width="3"/><circle cx="38" cy="35" r="8" stroke-width="3"/><circle cx="30" cy="8" r="4.5" fill="currentColor" stroke="none"/><path d="M27 14L18 23L26 28L24 36" stroke-width="5"/><path d="M27 15L33 22L40 21" stroke-width="4"/><path d="M18 25L10 35M26 28L38 35" stroke-width="3"/></svg>',
+    bike_ergo: '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"><circle cx="34" cy="34" r="9" stroke-width="3"/><circle cx="22" cy="8" r="4.5" fill="currentColor" stroke="none"/><path d="M20 15L16 26L27 28L30 36"/><path d="M21 17L35 19" stroke-width="4"/><path d="M8 25H19M14 25L12 43M7 43H44M34 34L38 16H43" stroke-width="3"/></svg>',
+    transport: '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"><circle cx="24" cy="7" r="4.5" fill="currentColor" stroke="none"/><path d="M24 14V28" stroke-width="6"/><path d="M24 17L16 25L12 19M24 17L33 22L37 13" stroke-width="4"/><path d="M24 27L17 34L14 40M24 27L32 32L33 39"/><path d="M7 42H21M27 41H41M12 19L20 44M37 13L30 44" stroke-width="3"/></svg>',
+    escada: '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"><circle cx="21" cy="6" r="4.5" fill="currentColor" stroke="none"/><path d="M20 13L17 25" stroke-width="6"/><path d="M20 14L29 19L35 16" stroke-width="4"/><path d="M17 24L27 25L27 34M17 24L12 33L6 38"/><path d="M8 45H20V38H30V31H40V24H46" stroke-width="4"/></svg>',
+    musculacao: '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"><circle cx="24" cy="14" r="4.5" fill="currentColor" stroke="none"/><path d="M24 20V31" stroke-width="8"/><path d="M22 23L13 20V9M26 23L35 20V9"/><path d="M4 9H44" stroke-width="3"/><path d="M7 3V15M41 3V15" stroke-width="5"/><path d="M23 30L16 36V45M25 30L32 36V45"/></svg>',
+    outros: '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"><circle cx="24" cy="8" r="4.5" fill="currentColor" stroke="none"/><path d="M24 15V30" stroke-width="7"/><path d="M23 18L12 8M25 18L36 8"/><path d="M23 29L13 43M25 29L35 43"/></svg>',
+    rest: '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"><circle cx="9" cy="24" r="4.5" fill="currentColor" stroke="none"/><path d="M15 29H32L38 22L43 31" stroke-width="6"/><path d="M4 38H45M4 20V45M44 38V45" stroke-width="4"/><path d="M27 6H36L27 15H36" stroke-width="3"/></svg>'
+  };
   const MUSCLE_LABELS = {
     peito: 'Peitoral', costas: 'Costas', ombros: 'Ombros',
     biceps: 'Bíceps', triceps: 'Tríceps', abdomen: 'Abdômen',
@@ -1533,7 +1554,7 @@
       return `
         <tr onclick="dateInput.value='${k}'; loadDateEntry('${k}'); window.scrollTo({top:0, behavior:'smooth'});" style="cursor:pointer;">
           <td>${formatBR(k)}</td>
-          <td><span class="badge badge-${e.category}">${safe(e.workoutName || e.category)}</span></td>
+          <td><span class="badge badge-${e.category}">${ICONS[e.category === 'esporte' ? e.sport : (e.category === 'rest' ? 'rest' : 'musculacao')] || ICONS.outros} ${safe(e.workoutName || e.category)}</span></td>
           <td>${e.duration > 0 ? e.duration + ' min' : '-'}</td>
           <td>${extra}</td>
           <td>${dietTxt}</td>
@@ -1598,7 +1619,80 @@
     });
   });
 
+  let evoMode = '', evoPace = false, evoChart = null, evoDays = [];
+
+  // Um ponto por treino que tenha a modalidade, em ordem de data
+  function renderEvo(days) {
+    evoDays = days;
+    const box = document.getElementById('evoBox');
+    document.querySelectorAll('#kpiGrid [data-mode]').forEach(c => c.classList.toggle('aberto', c.dataset.mode === evoMode));
+    const points = [];
+    if (evoMode) days.forEach(k => sessionsOf(entries[k]).forEach(s => {
+      const t = newTotals();
+      addDay(t, { sessions: [s] });
+      const m = t.mode[evoMode];
+      if (m) points.push({ k, m });
+    }));
+    box.classList.toggle('hidden', !points.length);
+    if (evoChart) { evoChart.destroy(); evoChart = null; }
+    if (!points.length) return;
+
+    const info = MODES.find(x => x[0] === evoMode);
+    const onlyOne = ['escada', 'outros', 'musculacao'].includes(evoMode);
+    const pace = evoPace && !onlyOne;
+    const perPace = evoMode === 'corrida' ? 1 : (evoMode === 'natacao' ? 100 : 0); // 0 = km/h
+    const unit = evoMode === 'natacao' ? 'm' : 'km';
+    const spdName = perPace ? 'Ritmo' : 'Velocidade';
+    const spdUnit = evoMode === 'corrida' ? 'min/km' : (evoMode === 'natacao' ? 'min/100m' : 'km/h');
+    const mmss = v => { const sec = Math.round(v * 60); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+    const data = points.map(({ m }) => {
+      if (evoMode === 'escada') return m.dist > 0 ? +(m.dist / 15).toFixed(1) : null;
+      if (evoMode === 'outros' || evoMode === 'musculacao') return m.min || null;
+      if (!pace) return m.dist || null;
+      if (!m.spdDist || !m.spdMin) return null;
+      return perPace ? m.spdMin / (m.spdDist / perPace) : +(m.spdDist / (m.spdMin / 60)).toFixed(1);
+    });
+
+    document.getElementById('evoTitle').innerHTML = `${ICONS[evoMode]} Evolução • ${info[1]}${evoMode === 'musculacao' ? ' (minutos de treino)' : ''}`;
+    document.getElementById('evoToggle').innerHTML = onlyOne ? '' :
+      `<button type="button" class="chip${pace ? '' : ' active'}" data-evo="dist">Distância (${unit})</button>` +
+      `<button type="button" class="chip${pace ? ' active' : ''}" data-evo="pace">${spdName} (${spdUnit})</button>`;
+    if (typeof Chart === 'undefined') return;
+    const css = getComputedStyle(document.documentElement);
+    const color = css.getPropertyValue('--primary').trim(), muted = css.getPropertyValue('--muted').trim();
+    const isPace = pace && perPace;
+    evoChart = new Chart(document.getElementById('evoChart'), {
+      type: 'line',
+      data: { labels: points.map(p => formatBR(p.k)), datasets: [{ data, borderColor: color, backgroundColor: color, pointRadius: 5, spanGaps: true, tension: 0.2 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: isPace ? { label: c => mmss(c.parsed.y) + ' ' + spdUnit } : {} } },
+        scales: {
+          x: { ticks: { color: muted } },
+          // no ritmo, menor é melhor: o eixo é invertido para a melhora subir
+          y: { reverse: !!isPace, ticks: { color: muted, callback: v => isPace ? mmss(v) : v } }
+        }
+      }
+    });
+  }
+
+  document.getElementById('kpiGrid').addEventListener('click', ev => {
+    const c = ev.target.closest('[data-mode]');
+    if (!c) return;
+    evoMode = evoMode === c.dataset.mode ? '' : c.dataset.mode;
+    evoPace = false;
+    renderEvo(evoDays);
+    if (evoMode) document.getElementById('evoBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  document.getElementById('evoToggle').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-evo]');
+    if (!b) return;
+    evoPace = b.dataset.evo === 'pace';
+    renderEvo(evoDays);
+  });
+
   const MODES = [
+    ['musculacao', 'Musculação', 'Musculação', 'min'],
     ['corrida', 'Corrida / Esteira', 'Corrida', 'km'], ['natacao', 'Natação', 'Natação', 'm'],
     ['bike_rua', 'Bike Rua', 'Bike Rua', 'km'], ['bike_ergo', 'Bike Ergo.', 'Bike Ergo.', 'km'],
     ['outros', 'Outros Esportes', 'Outros', 'min'], ['transport', 'Transport', 'Transport', 'km'],
@@ -1619,6 +1713,10 @@
     sessionsOf(e).forEach(s => {
       t.sessions++; t.min += num(s.duration);
       if (s.category === 'esporte') return addMode(t, s.sport, s.distance, s.duration);
+      if (s.category === 'musculacao') {
+        addMode(t, 'musculacao', 0, s.duration);
+        t.mode.musculacao.count = (t.mode.musculacao.count || 0) + 1;
+      }
       (s.exercises || []).forEach(x => {
         if (!x.done) return;
         const cardio = x.cardioType || detectCardioType(x.name);
@@ -1637,6 +1735,7 @@
   function modeValue(t, key, unit) {
     const m = t.mode[key];
     if (!m) return null;
+    if (key === 'musculacao') return m.min > 0 ? m.min + ' min' : (m.count || 0) + ' treino(s)';
     if (key === 'escada') return m.dist > 0 ? br(m.dist / 15) : (m.min > 0 ? m.min + ' min' : null);
     if (unit !== 'min' && m.dist > 0) return (unit === 'km' ? br(m.dist) : br(m.dist, 0)) + ' ' + unit;
     return m.min > 0 ? m.min + ' min' : null;
@@ -1660,7 +1759,7 @@
     document.getElementById('weeklyTitle').textContent = weekPeriod === 'all' ? 'Total Acumulado' : `Resumo • ${weekPeriod} dias`;
 
     const cards = [];
-    const card = (val, lbl, sub) => cards.push(`<div class="kpi-box"><div class="kpi-val">${val}</div><div class="kpi-lbl">${lbl}</div>${sub ? `<div class="kpi-sub">${sub}</div>` : ''}</div>`);
+    const card = (val, lbl, sub, key) => cards.push(`<div class="kpi-box"${key ? ` data-mode="${key}"` : ''}>${key ? `<div class="kpi-ico">${ICONS[key]}</div>` : ''}<div class="kpi-val">${val}</div><div class="kpi-lbl">${lbl}</div>${sub ? `<div class="kpi-sub">${sub}</div>` : ''}</div>`);
     if (days.length) {
       card(total.sessions, 'Treinos + Esportes');
       card(br(total.min / 60) + 'h', 'Tempo Total');
@@ -1669,11 +1768,12 @@
         const v = modeValue(total, key, unit);
         if (v === null) return;
         const m = total.mode[key];
-        const sub = ['outros', 'escada'].includes(key) ? '' : calcAvgSpeed(key, m.spdDist, m.spdMin);
-        card(v, label, sub);
+        const sub = key === 'musculacao' ? m.count + ' treino(s)' : ['outros', 'escada'].includes(key) ? '' : calcAvgSpeed(key, m.spdDist, m.spdMin);
+        card(v, label, sub, key);
       });
     }
     document.getElementById('kpiGrid').innerHTML = cards.join('');
+    renderEvo(days);
     document.getElementById('kpiEmpty').classList.toggle('hidden', cards.length > 0);
 
     // colunas: [título, função que devolve o valor ou null, fixa]
